@@ -3,74 +3,182 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Битва Драконов</title>
+    <title>Битва Драконов 3D: Огненное дыхание</title>
     <style>
         :root {
-            --x-color: #00d9ff;
-            --o-color: #ff4d4d;
-            --cell-bg: #16213e;
+            --x-color: #00f0ff;
+            --o-color: #ff003c;
+            --cell-bg: #0a0a12;
             --text-color: #e94560;
-            --bg-overlay: rgba(255, 255, 255, 0.05);
+            --bg-overlay: rgba(10, 10, 20, 0.8);
+            --fire-glow: rgba(255, 80, 0, 0.5);
         }
 
         * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; -webkit-tap-highlight-color: transparent; }
 
         body {
             min-height: 100vh; display: flex; justify-content: center; align-items: center;
-            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
-            color: #fff; overflow-x: hidden; user-select: none; padding: 20px;
+            background: #000000; color: #fff; overflow-x: hidden; user-select: none; padding: 20px;
+            perspective: 1000px;
+        }
+
+        body::before {
+            content: ''; position: fixed; top: 50%; left: 50%; width: 100%; height: 100%;
+            background: radial-gradient(circle, rgba(40, 20, 0, 0.4) 0%, rgba(0,0,0,1) 70%);
+            transform: translate(-50%, -50%); z-index: -1;
         }
 
         .container {
-            text-align: center; background: var(--bg-overlay); backdrop-filter: blur(10px);
-            padding: 30px; border-radius: 20px; box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5);
+            text-align: center; background: var(--bg-overlay); backdrop-filter: blur(15px);
+            padding: 30px; border-radius: 25px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8), 0 0 40px rgba(255, 80, 0, 0.1);
             border: 1px solid rgba(255, 255, 255, 0.1); max-width: 100%;
+            transform-style: preserve-3d;
         }
 
-        h1 { font-size: 2.5rem; margin-bottom: 15px; background: linear-gradient(to right, var(--x-color), var(--o-color)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        h1 { 
+            font-size: 2.5rem; margin-bottom: 15px; 
+            background: linear-gradient(to right, var(--x-color), #fff, var(--o-color)); 
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; 
+            text-shadow: 0 0 20px rgba(255, 255, 255, 0.3);
+        }
 
         .controls { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-bottom: 20px; }
-        select, .reset-score-btn { background: var(--cell-bg); color: #fff; border: 1px solid rgba(255, 255, 255, 0.2); padding: 10px 15px; border-radius: 10px; font-size: 1rem; cursor: pointer; transition: all 0.2s; }
-        select:hover, .reset-score-btn:hover { background: #1f2a4d; border-color: var(--text-color); }
+        select, .reset-score-btn { 
+            background: #111; color: #fff; border: 1px solid #333; 
+            padding: 10px 15px; border-radius: 10px; font-size: 1rem; cursor: pointer; transition: all 0.2s; 
+            box-shadow: 0 4px 8px rgba(0,0,0,0.5);
+        }
+        select:hover, .reset-score-btn:hover { background: #1a1a2e; border-color: var(--x-color); box-shadow: 0 0 15px var(--x-color); }
 
-        .scoreboard { display: flex; justify-content: space-around; margin-bottom: 20px; padding: 10px; background: rgba(0, 0, 0, 0.2); border-radius: 10px; }
+        .scoreboard { display: flex; justify-content: space-around; margin-bottom: 20px; padding: 15px; background: rgba(0, 0, 0, 0.5); border-radius: 15px; border: 1px solid #222; }
         .score-item { display: flex; flex-direction: column; align-items: center; }
-        .score-label { font-size: 0.9rem; color: #aaa; margin-bottom: 5px; }
-        .score-value { font-size: 1.8rem; font-weight: bold; }
+        .score-label { font-size: 0.9rem; color: #888; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 1px; }
+        .score-value { font-size: 2rem; font-weight: 900; text-shadow: 0 0 10px currentColor; }
         .win { color: var(--x-color); } .loss { color: var(--o-color); } .draw { color: #fff; }
 
-        .status { font-size: 1.2rem; margin-bottom: 20px; min-height: 30px; font-weight: bold; transition: color 0.3s ease; }
-        .board-wrapper { position: relative; display: inline-block; }
-        .board { display: grid; grid-template-columns: repeat(3, 100px); grid-template-rows: repeat(3, 100px); gap: 10px; margin: 0 auto; cursor: pointer; }
+        .status { font-size: 1.3rem; margin-bottom: 20px; min-height: 30px; font-weight: bold; transition: color 0.3s ease; text-transform: uppercase; letter-spacing: 2px; }
+        
+        .board-wrapper { position: relative; display: inline-block; perspective: 800px; }
+        .board { 
+            display: grid; grid-template-columns: repeat(3, 100px); grid-template-rows: repeat(3, 100px); 
+            gap: 15px; margin: 0 auto; cursor: pointer; transform-style: preserve-3d; 
+            transform: rotateX(10deg);
+        }
 
         .cell {
+            position: relative;
             background: var(--cell-bg); border-radius: 15px; display: flex; justify-content: center; align-items: center;
-            font-size: 3rem; transition: background 0.2s, transform 0.2s; box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.5);
+            font-size: 3rem; transition: background 0.2s, transform 0.2s; 
+            box-shadow: inset 5px 5px 10px #000, inset -2px -2px 5px rgba(255,255,255,0.05);
+            border: 1px solid #1a1a2e;
+            transform-style: preserve-3d;
+            contain: content;
+            overflow: visible;
         }
-        .board .cell:not(.filled):hover { background: #1f2a4d; transform: scale(1.05); }
-
-        .cell.x { filter: drop-shadow(0 0 12px var(--x-color)); animation: popIn 0.3s ease-out; }
-        .cell.o { filter: drop-shadow(0 0 12px var(--o-color)); animation: popIn 0.3s ease-out; }
-
-        @keyframes popIn {
-            0% { transform: scale(0) rotate(-180deg); opacity: 0; }
-            80% { transform: scale(1.2) rotate(10deg); }
-            100% { transform: scale(1) rotate(0); opacity: 1; }
+        .board .cell:not(.filled):hover { 
+            background: #151528; transform: translateZ(15px); 
+            box-shadow: 0 0 20px rgba(0, 240, 255, 0.2), inset 5px 5px 10px #000; 
+            border-color: var(--x-color);
         }
 
-        .win-line { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 10; }
-        .win-line line { stroke: #fff; stroke-width: 8; stroke-linecap: round; stroke-dasharray: 300; stroke-dashoffset: 300; animation: drawLine 0.4s cubic-bezier(0.25, 1, 0.5, 1) forwards; filter: drop-shadow(0 0 10px #fff); }
+        /* --- АНИМАЦИЯ ОГНЕННОГО ДЫХАНИЯ --- */
+        .cell.filled {
+            animation: cellFireGlow 0.5s infinite alternate;
+        }
+        @keyframes cellFireGlow {
+            from { box-shadow: inset 5px 5px 10px #000, 0 0 10px var(--fire-glow); border-color: #333; }
+            to { box-shadow: inset 5px 5px 10px #000, 0 0 25px var(--fire-glow), 0 0 40px rgba(255, 50, 0, 0.3); border-color: #ff5500; }
+        }
+
+        .dragon {
+            display: block;
+            position: relative;
+            z-index: 2;
+            transform-style: preserve-3d;
+            backface-visibility: hidden;
+            animation: flyIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards, hover 3s ease-in-out infinite 0.4s;
+            will-change: transform, opacity;
+        }
+
+        .cell.x .dragon { filter: drop-shadow(0 0 10px var(--x-color)) drop-shadow(2px 4px 3px rgba(0,0,0,0.8)); }
+        .cell.o .dragon { filter: drop-shadow(0 0 10px var(--o-color)) drop-shadow(2px 4px 3px rgba(0,0,0,0.8)); }
+
+        .dragon::before, .dragon::after {
+            content: '🔥';
+            position: absolute;
+            z-index: -1;
+            pointer-events: none;
+            opacity: 0;
+            will-change: transform, opacity;
+        }
+
+        /* Дракон X (🐉) смотрит влево - огонь бьет влево */
+        .cell.x .dragon::before {
+            bottom: 18px; left: -2px;
+            font-size: 1.2rem;
+            filter: drop-shadow(0 0 5px #ffcc00);
+            animation: breathLeft 0.4s infinite linear;
+        }
+        .cell.x .dragon::after {
+            bottom: 18px; left: -2px;
+            font-size: 2rem;
+            filter: blur(4px);
+            animation: breathLeft 0.4s infinite linear 0.1s; /* Задержка для объема */
+        }
+        @keyframes breathLeft {
+            0% { transform: translate(0, 0) scale(0.6) rotate(-20deg); opacity: 0; }
+            20% { opacity: 1; }
+            100% { transform: translate(-25px, 10px) scale(1.5) rotate(-20deg); opacity: 0; }
+        }
+
+        /* Дракон O (🐲) смотрит прямо - огонь бьет вниз */
+        .cell.o .dragon::before {
+            bottom: -5px; left: 45%;
+            font-size: 1.2rem;
+            filter: drop-shadow(0 0 5px #ffcc00);
+            animation: breathDown 0.4s infinite linear;
+        }
+        .cell.o .dragon::after {
+            bottom: -5px; left: 45%;
+            font-size: 2rem;
+            filter: blur(4px);
+            animation: breathDown 0.4s infinite linear 0.1s;
+        }
+        @keyframes breathDown {
+            0% { transform: translate(0, 0) scale(0.6) rotate(90deg); opacity: 0; }
+            20% { opacity: 1; }
+            100% { transform: translate(-5px, 25px) scale(1.5) rotate(90deg); opacity: 0; }
+        }
+
+        @keyframes flyIn {
+            0% { transform: translateZ(-400px) rotateY(90deg) scale(0.5); opacity: 0; }
+            60% { transform: translateZ(30px) rotateY(-15deg) scale(1.2); opacity: 1; }
+            100% { transform: translateZ(0) rotateY(0) scale(1); }
+        }
+
+        @keyframes hover {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-6px); }
+        }
+
+        .win-line { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 10; transform: rotateX(10deg); }
+        .win-line line { 
+            stroke: #fff; stroke-width: 6; stroke-linecap: round; stroke-dasharray: 300; stroke-dashoffset: 300; 
+            animation: drawLine 0.4s cubic-bezier(0.25, 1, 0.5, 1) forwards; 
+            filter: drop-shadow(0 0 15px #fff) drop-shadow(0 0 20px #ff5500);
+        }
         @keyframes drawLine { to { stroke-dashoffset: 0; } }
 
         .restart-btn {
             margin-top: 25px; padding: 12px 30px; font-size: 1rem; font-weight: bold; color: #fff;
-            background: linear-gradient(45deg, var(--text-color), #ff6b6b); border: none; border-radius: 50px;
-            cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; box-shadow: 0 5px 15px rgba(233, 69, 96, 0.4); touch-action: manipulation;
+            background: linear-gradient(45deg, #1a1a2e, #0a0a12); border: 1px solid var(--text-color); border-radius: 50px;
+            cursor: pointer; transition: all 0.2s; box-shadow: 0 5px 15px rgba(0,0,0,0.5); touch-action: manipulation;
+            letter-spacing: 1px; text-transform: uppercase;
         }
-        .restart-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(233, 69, 96, 0.6); }
+        .restart-btn:hover { background: var(--text-color); box-shadow: 0 0 20px var(--text-color); transform: translateY(-2px); }
 
         @media (max-width: 400px) {
-            .board { grid-template-columns: repeat(3, 80px); grid-template-rows: repeat(3, 80px); }
+            .board { grid-template-columns: repeat(3, 80px); grid-template-rows: repeat(3, 80px); gap: 10px; }
             .cell { font-size: 2.5rem; } h1 { font-size: 2rem; } .container { padding: 20px; }
         }
     </style>
@@ -102,7 +210,7 @@
                 <div class="cell" data-index="3"></div><div class="cell" data-index="4"></div><div class="cell" data-index="5"></div>
                 <div class="cell" data-index="6"></div><div class="cell" data-index="7"></div><div class="cell" data-index="8"></div>
             </div>
-            <svg class="win-line" id="winLine" viewBox="0 0 320 320"></svg>
+            <svg class="win-line" id="winLine" viewBox="0 0 330 330"></svg>
         </div>
         <button class="restart-btn" id="restartBtn">Начать заново</button>
     </div>
@@ -121,14 +229,15 @@
             lossesScore: document.getElementById('lossesScore')
         };
 
-        const WIN_CONDITIONS = [
+        const WIN_FLAT = [0,1,2, 3,4,5, 6,7,8, 0,3,6, 1,4,7, 2,5,8, 0,4,8, 2,4,6];
+        const WIN_LINES = [
             [0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]             
         ];
 
         const LINE_COORDS = {
-            '0,1,2': [50, 50, 270, 50],   '3,4,5': [50, 160, 270, 160], '6,7,8': [50, 270, 270, 270],
-            '0,3,6': [50, 50, 50, 270],   '1,4,7': [160, 50, 160, 270], '2,5,8': [270, 50, 270, 270],
-            '0,4,8': [50, 50, 270, 270],  '2,4,6': [270, 50, 50, 270]
+            '0,1,2': [50, 50, 280, 50],   '3,4,5': [50, 165, 280, 165], '6,7,8': [50, 280, 280, 280],
+            '0,3,6': [50, 50, 50, 280],   '1,4,7': [165, 50, 165, 280], '2,5,8': [280, 50, 280, 280],
+            '0,4,8': [50, 50, 280, 280],  '2,4,6': [280, 50, 50, 280]
         };
 
         const state = {
@@ -136,17 +245,15 @@
             currentPlayer: 'X',
             isGameActive: true,
             mode: 'hard',
+            emptyCells: 9,
             scores: { wins: 0, losses: 0, draws: 0 }
         };
 
-        // --- Аудио (Оптимизированный Web Audio API) ---
         let audioCtx;
         const playSound = (freq, duration, type = 'sawtooth', volume = 0.15) => {
             if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-            if (audioCtx.state === 'suspended') audioCtx.resume(); // Разблокировка аудио в мобильных браузерах
-            
-            const osc = audioCtx.createOscillator();
-            const gain = audioCtx.createGain();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
             osc.connect(gain); gain.connect(audioCtx.destination);
             osc.type = type; osc.frequency.value = freq;
             gain.gain.setValueAtTime(volume, audioCtx.currentTime);
@@ -154,25 +261,23 @@
             osc.start(); osc.stop(audioCtx.currentTime + duration);
         };
 
-        // --- LocalStorage ---
-        const loadScores = () => { const saved = localStorage.getItem('dragonBattleScores'); if (saved) state.scores = JSON.parse(saved); updateScoreUI(); };
-        const saveScores = () => localStorage.setItem('dragonBattleScores', JSON.stringify(state.scores));
+        const loadScores = () => { const saved = localStorage.getItem('dragonBattle3DScores'); if (saved) state.scores = JSON.parse(saved); updateScoreUI(); };
+        const saveScores = () => localStorage.setItem('dragonBattle3DScores', JSON.stringify(state.scores));
         function updateScoreUI() { ui.winsScore.textContent = state.scores.wins; ui.drawsScore.textContent = state.scores.draws; ui.lossesScore.textContent = state.scores.losses; }
 
-        // --- Инициализация ---
         function initializeGame() {
             state.board.fill('');
             state.currentPlayer = 'X';
             state.isGameActive = true;
+            state.emptyCells = 9;
             state.mode = ui.modeSelect.value;
 
-            ui.cells.forEach(cell => { cell.textContent = ''; cell.classList.remove('filled', 'x', 'o'); });
-            ui.winLineSvg.innerHTML = '';
+            ui.cells.forEach(cell => { cell.replaceChildren(); cell.classList.remove('filled', 'x', 'o'); });
+            ui.winLineSvg.replaceChildren();
             ui.status.textContent = "Ваш ход 🐉";
             ui.status.style.color = "var(--x-color)";
         }
 
-        // --- События ---
         ui.board.addEventListener('click', (e) => {
             const cell = e.target.closest('.cell');
             if (!cell || !state.isGameActive || (state.mode !== 'pvp' && state.currentPlayer !== 'X')) return;
@@ -185,7 +290,7 @@
             if (state.isGameActive && state.mode !== 'pvp' && state.currentPlayer === 'O') {
                 ui.status.textContent = "Дракон 🐲 готовится к атаке...";
                 ui.status.style.color = "var(--o-color)";
-                setTimeout(aiTurn, 400);
+                setTimeout(aiTurn, 500);
             }
         });
 
@@ -193,13 +298,19 @@
         ui.modeSelect.addEventListener('change', initializeGame);
         ui.resetScoreBtn.addEventListener('click', () => { state.scores = { wins: 0, losses: 0, draws: 0 }; saveScores(); updateScoreUI(); });
 
-        // --- Логика ---
         function handleMove(index) {
             state.board[index] = state.currentPlayer;
+            state.emptyCells--;
+            
             const cell = ui.cells[index];
-            cell.textContent = state.currentPlayer === 'X' ? '🐉' : '🐲';
-            cell.classList.add(state.currentPlayer.toLowerCase(), 'filled');
-            playSound(state.currentPlayer === 'X' ? 400 : 200, 0.15, 'sawtooth');
+            
+            const span = document.createElement('span');
+            span.className = 'dragon';
+            span.textContent = state.currentPlayer === 'X' ? '🐉' : '🐲';
+            cell.replaceChildren(span);
+            
+            cell.classList.add(state.currentPlayer === 'X' ? 'x' : 'o', 'filled');
+            playSound(state.currentPlayer === 'X' ? 300 : 150, 0.2, 'sawtooth', 0.2); // Звук стал более "огненным"
 
             const result = checkResult(state.board);
             if (result) { endGame(result); } 
@@ -237,14 +348,17 @@
             ui.winLineSvg.appendChild(svgLine);
         }
 
-        // Возвращает объект { winner, line } для UI
         function checkResult(b) {
-            for (const [a, b1, c] of WIN_CONDITIONS) if (b[a] && b[a] === b[b1] && b[a] === b[c]) return { winner: b[a], line: [a, b1, c] };
-            if (!b.includes('')) return { winner: 'Draw', line: null };
+            for (let i = 0; i < 8; i++) {
+                const j = i * 3;
+                if (b[WIN_FLAT[j]] && b[WIN_FLAT[j]] === b[WIN_FLAT[j+1]] && b[WIN_FLAT[j]] === b[WIN_FLAT[j+2]]) {
+                    return { winner: b[WIN_FLAT[j]], line: WIN_LINES[i] };
+                }
+            }
+            if (state.emptyCells === 0) return { winner: 'Draw', line: null };
             return null;
         }
 
-        // --- ИИ (Без выделения памяти) ---
         function aiTurn() {
             let move = -1;
             if (state.mode === 'easy') move = getRandomMove();
@@ -254,24 +368,26 @@
         }
 
         function getRandomMove() {
-            const empty = state.board.map((val, i) => val === '' ? i : null).filter(v => v !== null);
+            const empty = [];
+            for (let i = 0; i < 9; i++) if (state.board[i] === '') empty.push(i);
             return empty.length > 0 ? empty[Math.floor(Math.random() * empty.length)] : -1;
         }
 
-        // Оптимизированный Medium AI
         function getMediumMove() {
             for (let i = 0; i < 9; i++) { if (!state.board[i]) { state.board[i] = 'O'; if (evaluateBoard(state.board) === 10) { state.board[i] = ''; return i; } state.board[i] = ''; } }
             for (let i = 0; i < 9; i++) { if (!state.board[i]) { state.board[i] = 'X'; if (evaluateBoard(state.board) === -10) { state.board[i] = ''; return i; } state.board[i] = ''; } }
             return getRandomMove();
         }
 
-        // Оптимизированный Minimax
         function getBestMove() {
             let bestScore = -Infinity, move = -1;
+            let empty = 0;
+            for(let i=0; i<9; i++) if(!state.board[i]) empty++;
+            
             for (let i = 0; i < 9; i++) {
                 if (!state.board[i]) {
                     state.board[i] = 'O';
-                    let score = minimax(state.board, 0, -Infinity, Infinity, false);
+                    let score = minimax(state.board, empty - 1, -Infinity, Infinity, false);
                     state.board[i] = '';
                     if (score > bestScore) { bestScore = score; move = i; }
                 }
@@ -279,29 +395,28 @@
             return move;
         }
 
-        // Возвращает числа для максимальной скорости (null - игра идет, 10 - O выиграл, -10 - X выиграл, 0 - ничья)
         function evaluateBoard(b) {
-            for (let i = 0; i < WIN_CONDITIONS.length; i++) {
-                const [x, y, z] = WIN_CONDITIONS[i];
-                if (b[x] && b[x] === b[y] && b[x] === b[z]) return b[x] === 'O' ? 10 : -10;
+            for (let i = 0; i < 24; i += 3) {
+                const v = b[WIN_FLAT[i]];
+                if (v && v === b[WIN_FLAT[i+1]] && v === b[WIN_FLAT[i+2]]) return v === 'O' ? 10 : -10;
             }
-            if (!b.includes('')) return 0; 
             return null;
         }
 
-        function minimax(b, depth, alpha, beta, isMaximizing) {
+        function minimax(b, empty, alpha, beta, isMaximizing) {
             const evalScore = evaluateBoard(b);
-            if (evalScore !== null) return evalScore === 0 ? 0 : (evalScore === 10 ? 10 - depth : depth - 10);
+            if (evalScore !== null) {
+                const depth = 9 - empty;
+                return evalScore === 10 ? 10 - depth : depth - 10;
+            }
+            if (empty === 0) return 0;
 
             if (isMaximizing) {
                 let maxEval = -Infinity;
                 for (let i = 0; i < 9; i++) {
                     if (!b[i]) {
-                        b[i] = 'O';
-                        let evalScore = minimax(b, depth + 1, alpha, beta, false);
-                        b[i] = '';
-                        maxEval = Math.max(maxEval, evalScore);
-                        alpha = Math.max(alpha, evalScore);
+                        b[i] = 'O'; let evalScore = minimax(b, empty - 1, alpha, beta, false); b[i] = '';
+                        maxEval = Math.max(maxEval, evalScore); alpha = Math.max(alpha, evalScore);
                         if (beta <= alpha) break;
                     }
                 }
@@ -310,11 +425,8 @@
                 let minEval = Infinity;
                 for (let i = 0; i < 9; i++) {
                     if (!b[i]) {
-                        b[i] = 'X';
-                        let evalScore = minimax(b, depth + 1, alpha, beta, true);
-                        b[i] = '';
-                        minEval = Math.min(minEval, evalScore);
-                        beta = Math.min(beta, evalScore);
+                        b[i] = 'X'; let evalScore = minimax(b, empty - 1, alpha, beta, true); b[i] = '';
+                        minEval = Math.min(minEval, evalScore); beta = Math.min(beta, evalScore);
                         if (beta <= alpha) break;
                     }
                 }
