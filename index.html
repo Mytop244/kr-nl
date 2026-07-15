@@ -3,93 +3,82 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Крестики-нолики против ПК</title>
+    <title>Крестики-нолики PRO</title>
     <style>
         :root {
             --x-color: #00d9ff;
             --o-color: #ff4d4d;
             --cell-bg: #16213e;
             --text-color: #e94560;
+            --bg-overlay: rgba(255, 255, 255, 0.05);
         }
 
         * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
+            margin: 0; padding: 0; box-sizing: border-box;
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             -webkit-tap-highlight-color: transparent;
         }
 
         body {
-            min-height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
+            min-height: 100vh; display: flex; justify-content: center; align-items: center;
             background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
-            color: #fff;
-            overflow: hidden;
-            user-select: none;
+            color: #fff; overflow-x: hidden; user-select: none; padding: 20px;
         }
 
         .container {
-            text-align: center;
-            background: rgba(255, 255, 255, 0.05);
-            backdrop-filter: blur(10px);
-            padding: 30px 40px;
-            border-radius: 20px;
-            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5);
-            border: 1px solid rgba(255, 255, 255, 0.1);
+            text-align: center; background: var(--bg-overlay); backdrop-filter: blur(10px);
+            padding: 30px; border-radius: 20px; box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.1); max-width: 100%;
         }
 
         h1 {
-            font-size: 2.5rem;
-            margin-bottom: 10px;
+            font-size: 2.5rem; margin-bottom: 15px;
             background: linear-gradient(to right, var(--x-color), var(--o-color));
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
         }
+
+        .controls {
+            display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-bottom: 20px;
+        }
+
+        select, .reset-score-btn {
+            background: var(--cell-bg); color: #fff; border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 10px 15px; border-radius: 10px; font-size: 1rem; cursor: pointer; transition: all 0.2s;
+        }
+
+        select:hover, .reset-score-btn:hover { background: #1f2a4d; border-color: var(--text-color); }
+
+        .scoreboard {
+            display: flex; justify-content: space-around; margin-bottom: 20px;
+            padding: 10px; background: rgba(0, 0, 0, 0.2); border-radius: 10px;
+        }
+
+        .score-item { display: flex; flex-direction: column; align-items: center; }
+        .score-label { font-size: 0.9rem; color: #aaa; margin-bottom: 5px; }
+        .score-value { font-size: 1.8rem; font-weight: bold; }
+        .win { color: var(--x-color); } .loss { color: var(--o-color); } .draw { color: #fff; }
 
         .status {
-            font-size: 1.2rem;
-            margin-bottom: 20px;
-            min-height: 30px;
-            font-weight: bold;
-            transition: color 0.3s ease;
+            font-size: 1.2rem; margin-bottom: 20px; min-height: 30px; font-weight: bold; transition: color 0.3s ease;
         }
 
+        .board-wrapper { position: relative; display: inline-block; }
+
         .board {
-            display: grid;
-            grid-template-columns: repeat(3, 100px);
-            grid-template-rows: repeat(3, 100px);
-            gap: 10px;
-            margin: 0 auto;
-            cursor: pointer;
+            display: grid; grid-template-columns: repeat(3, 100px); grid-template-rows: repeat(3, 100px);
+            gap: 10px; margin: 0 auto; cursor: pointer;
         }
 
         .cell {
-            background: var(--cell-bg);
-            border-radius: 15px;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            font-size: 3rem;
-            font-weight: bold;
-            transition: background 0.2s, transform 0.2s;
-            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.5);
+            background: var(--cell-bg); border-radius: 15px; display: flex; justify-content: center; align-items: center;
+            font-size: 3rem; font-weight: bold; transition: background 0.2s, transform 0.2s;
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.5); will-change: transform;
         }
 
-        .board .cell:not(.filled):hover {
-            background: #1f2a4d;
-            transform: scale(1.05);
-        }
+        .board .cell:not(.filled):hover { background: #1f2a4d; transform: scale(1.05); }
 
         .cell.x { color: var(--x-color); text-shadow: 0 0 15px var(--x-color); animation: popIn 0.3s ease-out; }
         .cell.o { color: var(--o-color); text-shadow: 0 0 15px var(--o-color); animation: popIn 0.3s ease-out; }
-
-        .cell.winning {
-            background: rgba(255, 255, 255, 0.2);
-            animation: pulse 1s infinite;
-        }
 
         @keyframes popIn {
             0% { transform: scale(0); opacity: 0; }
@@ -97,171 +86,293 @@
             100% { transform: scale(1); opacity: 1; }
         }
 
-        @keyframes pulse {
-            0%, 100% { box-shadow: 0 0 10px #fff; }
-            50% { box-shadow: 0 0 30px #fff; background: rgba(255, 255, 255, 0.3); }
+        .win-line { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 10; }
+
+        .win-line line {
+            stroke: #fff; stroke-width: 8; stroke-linecap: round; stroke-dasharray: 300; stroke-dashoffset: 300;
+            animation: drawLine 0.4s cubic-bezier(0.25, 1, 0.5, 1) forwards; filter: drop-shadow(0 0 10px #fff);
         }
 
+        @keyframes drawLine { to { stroke-dashoffset: 0; } }
+
         .restart-btn {
-            margin-top: 25px;
-            padding: 12px 30px;
-            font-size: 1rem;
-            font-weight: bold;
-            color: #fff;
-            background: linear-gradient(45deg, var(--text-color), #ff6b6b);
-            border: none;
-            border-radius: 50px;
-            cursor: pointer;
-            transition: transform 0.2s, box-shadow 0.2s;
-            box-shadow: 0 5px 15px rgba(233, 69, 96, 0.4);
+            margin-top: 25px; padding: 12px 30px; font-size: 1rem; font-weight: bold; color: #fff;
+            background: linear-gradient(45deg, var(--text-color), #ff6b6b); border: none; border-radius: 50px;
+            cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; box-shadow: 0 5px 15px rgba(233, 69, 96, 0.4);
             touch-action: manipulation;
         }
 
-        .restart-btn:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 8px 20px rgba(233, 69, 96, 0.6);
-        }
+        .restart-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(233, 69, 96, 0.6); }
 
         @media (max-width: 400px) {
             .board { grid-template-columns: repeat(3, 80px); grid-template-rows: repeat(3, 80px); }
-            .cell { font-size: 2.5rem; }
-            h1 { font-size: 2rem; }
-            .container { padding: 20px; }
+            .cell { font-size: 2.5rem; } h1 { font-size: 2rem; } .container { padding: 20px; }
         }
     </style>
 </head>
 <body>
-
     <div class="container">
         <h1>Крестики-нолики</h1>
+        
+        <div class="controls">
+            <select id="modeSelect">
+                <option value="easy">ИИ: Легко</option>
+                <option value="medium">ИИ: Средне</option>
+                <option value="hard" selected>ИИ: Невозможно</option>
+                <option value="pvp">2 Игрока</option>
+            </select>
+            <button class="reset-score-btn" id="resetScoreBtn">Сбросить счет</button>
+        </div>
+
+        <div class="scoreboard">
+            <div class="score-item">
+                <span class="score-label">Победы (X)</span>
+                <span class="score-value win" id="winsScore">0</span>
+            </div>
+            <div class="score-item">
+                <span class="score-label">Ничьи</span>
+                <span class="score-value draw" id="drawsScore">0</span>
+            </div>
+            <div class="score-item">
+                <span class="score-label">Поражения (O)</span>
+                <span class="score-value loss" id="lossesScore">0</span>
+            </div>
+        </div>
+
         <div class="status" id="status">Ваш ход (X)</div>
         
-        <div class="board" id="board">
-            <div class="cell" data-index="0"></div>
-            <div class="cell" data-index="1"></div>
-            <div class="cell" data-index="2"></div>
-            <div class="cell" data-index="3"></div>
-            <div class="cell" data-index="4"></div>
-            <div class="cell" data-index="5"></div>
-            <div class="cell" data-index="6"></div>
-            <div class="cell" data-index="7"></div>
-            <div class="cell" data-index="8"></div>
+        <div class="board-wrapper">
+            <div class="board" id="board">
+                <div class="cell" data-index="0"></div><div class="cell" data-index="1"></div><div class="cell" data-index="2"></div>
+                <div class="cell" data-index="3"></div><div class="cell" data-index="4"></div><div class="cell" data-index="5"></div>
+                <div class="cell" data-index="6"></div><div class="cell" data-index="7"></div><div class="cell" data-index="8"></div>
+            </div>
+            <svg class="win-line" id="winLine" viewBox="0 0 320 320"></svg>
         </div>
 
         <button class="restart-btn" id="restartBtn">Начать заново</button>
     </div>
 
     <script>
-        const boardEl = document.getElementById('board');
-        const cells = document.querySelectorAll('.cell');
-        const statusEl = document.getElementById('status');
-        const restartBtn = document.getElementById('restartBtn');
+        // --- Кэширование DOM ---
+        const ui = {
+            board: document.getElementById('board'),
+            cells: Array.from(document.querySelectorAll('.cell')),
+            status: document.getElementById('status'),
+            restartBtn: document.getElementById('restartBtn'),
+            modeSelect: document.getElementById('modeSelect'),
+            resetScoreBtn: document.getElementById('resetScoreBtn'),
+            winLineSvg: document.getElementById('winLine'),
+            winsScore: document.getElementById('winsScore'),
+            drawsScore: document.getElementById('drawsScore'),
+            lossesScore: document.getElementById('lossesScore')
+        };
 
+        // --- Константы ---
         const WIN_CONDITIONS = [
-            [0, 1, 2], [3, 4, 5], [6, 7, 8], // Горизонтали
-            [0, 3, 6], [1, 4, 7], [2, 5, 8], // Вертикали
-            [0, 4, 8], [2, 4, 6]             // Диагонали
+            [0, 1, 2], [3, 4, 5], [6, 7, 8], 
+            [0, 3, 6], [1, 4, 7], [2, 5, 8], 
+            [0, 4, 8], [2, 4, 6]             
         ];
 
-        let board, currentPlayer, isGameActive;
+        // Координаты центров ячеек для SVG линии (ViewBox 320x320, ячейки 100x100 + 10px gap)
+        const LINE_COORDS = {
+            '0,1,2': [50, 50, 270, 50],   '3,4,5': [50, 160, 270, 160], '6,7,8': [50, 270, 270, 270],
+            '0,3,6': [50, 50, 50, 270],   '1,4,7': [160, 50, 160, 270], '2,5,8': [270, 50, 270, 270],
+            '0,4,8': [50, 50, 270, 270],  '2,4,6': [270, 50, 50, 270]
+        };
 
-        // Делегирование событий: один слушатель на всё поле
-        boardEl.addEventListener('click', (e) => {
+        // --- Состояние игры (State) ---
+        const state = {
+            board: Array(9).fill(''),
+            currentPlayer: 'X',
+            isGameActive: true,
+            mode: 'hard',
+            scores: { wins: 0, losses: 0, draws: 0 }
+        };
+
+        // --- Аудио (Web Audio API) ---
+        let audioCtx;
+        const playSound = (freq, duration, type = 'sine', volume = 0.1) => {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.type = type; osc.frequency.value = freq;
+            gain.gain.setValueAtTime(volume, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+            osc.start(); osc.stop(audioCtx.currentTime + duration);
+        };
+
+        // --- LocalStorage ---
+        const loadScores = () => {
+            const saved = localStorage.getItem('ticTacToeScores');
+            if (saved) state.scores = JSON.parse(saved);
+            updateScoreUI();
+        };
+
+        const saveScores = () => localStorage.setItem('ticTacToeScores', JSON.stringify(state.scores));
+
+        function updateScoreUI() {
+            ui.winsScore.textContent = state.scores.wins;
+            ui.drawsScore.textContent = state.scores.draws;
+            ui.lossesScore.textContent = state.scores.losses;
+        }
+
+        // --- Инициализация ---
+        function initializeGame() {
+            state.board = Array(9).fill('');
+            state.currentPlayer = 'X';
+            state.isGameActive = true;
+            state.mode = ui.modeSelect.value;
+
+            ui.cells.forEach(cell => {
+                cell.textContent = '';
+                cell.classList.remove('filled', 'x', 'o');
+            });
+
+            ui.winLineSvg.innerHTML = '';
+            ui.status.textContent = "Ваш ход (X)";
+            ui.status.style.color = "var(--x-color)";
+        }
+
+        // --- Слушатели событий (Делегирование) ---
+        ui.board.addEventListener('click', (e) => {
             const cell = e.target.closest('.cell');
-            if (!cell || !isGameActive || currentPlayer !== 'X') return;
+            if (!cell || !state.isGameActive) return;
+            if (state.mode !== 'pvp' && state.currentPlayer !== 'X') return;
 
             const index = +cell.dataset.index;
-            if (board[index]) return; // Клетка занята
+            if (state.board[index]) return;
 
-            makeMove(index);
-            if (isGameActive) {
-                currentPlayer = 'O';
-                statusEl.textContent = "Компьютер думает...";
-                statusEl.style.color = "var(--o-color)";
-                
-                // Ход ИИ с небольшой задержкой для естественности
-                setTimeout(() => {
-                    const bestMove = getBestMove();
-                    if (bestMove !== -1) makeMove(bestMove);
-                }, 500);
+            handleMove(index);
+            
+            if (state.isGameActive && state.mode !== 'pvp' && state.currentPlayer === 'O') {
+                ui.status.textContent = "Компьютер думает...";
+                ui.status.style.color = "var(--o-color)";
+                setTimeout(aiTurn, 400); // Сокращена задержка для динамики
             }
         });
 
-        restartBtn.addEventListener('click', initializeGame);
+        ui.restartBtn.addEventListener('click', initializeGame);
+        ui.modeSelect.addEventListener('change', initializeGame);
+        ui.resetScoreBtn.addEventListener('click', () => {
+            state.scores = { wins: 0, losses: 0, draws: 0 };
+            saveScores(); updateScoreUI();
+        });
 
-        function initializeGame() {
-            board = Array(9).fill('');
-            currentPlayer = 'X';
-            isGameActive = true;
+        // --- Основная логика ---
+        function handleMove(index) {
+            state.board[index] = state.currentPlayer;
+            const cell = ui.cells[index];
+            cell.textContent = state.currentPlayer;
+            cell.classList.add(state.currentPlayer.toLowerCase(), 'filled');
 
-            cells.forEach(cell => {
-                cell.textContent = '';
-                cell.classList.remove('filled', 'x', 'o', 'winning');
-            });
+            playSound(state.currentPlayer === 'X' ? 800 : 400, 0.1, 'triangle');
 
-            statusEl.textContent = "Ваш ход (X)";
-            statusEl.style.color = "var(--x-color)";
-        }
-
-        // Универсальная функция хода (обновляет состояние и UI)
-        function makeMove(index) {
-            board[index] = currentPlayer;
-            const cell = cells[index];
-            cell.textContent = currentPlayer;
-            cell.classList.add(currentPlayer.toLowerCase(), 'filled');
-
-            const result = checkResult(board);
+            const result = checkResult(state.board);
             if (result) {
                 endGame(result);
             } else {
-                currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
-                if (currentPlayer === 'X') {
-                    statusEl.textContent = "Ваш ход (X)";
-                    statusEl.style.color = "var(--x-color)";
+                state.currentPlayer = state.currentPlayer === 'X' ? 'O' : 'X';
+                if (state.mode === 'pvp' || state.currentPlayer === 'X') {
+                    ui.status.textContent = `Ход игрока ${state.currentPlayer}`;
+                    ui.status.style.color = state.currentPlayer === 'X' ? "var(--x-color)" : "var(--o-color)";
                 }
             }
         }
 
         function endGame(result) {
-            isGameActive = false;
-            if (result.winner === 'Draw') {
-                statusEl.textContent = "Ничья! 🤝";
-            } else if (result.winner === 'X') {
-                statusEl.textContent = "Вы победили! 🎉";
-            } else {
-                statusEl.textContent = "Компьютер победил! 🤖";
-            }
-            statusEl.style.color = "#fff";
+            state.isGameActive = false;
             
-            // Подсветка выигрышной линии
-            if (result.line) {
-                result.line.forEach(i => cells[i].classList.add('winning'));
+            if (result.winner === 'Draw') {
+                ui.status.textContent = "Ничья! 🤝";
+                ui.status.style.color = "#fff";
+                state.scores.draws++;
+                playSound(200, 0.5, 'sawtooth');
+            } else if (result.winner === 'X') {
+                ui.status.textContent = "Вы победили! 🎉";
+                ui.status.style.color = "var(--x-color)";
+                state.scores.wins++;
+                playSound(1000, 0.2, 'sine');
+                setTimeout(() => playSound(1500, 0.3, 'sine'), 150);
+            } else {
+                ui.status.textContent = "Компьютер победил! 🤖";
+                ui.status.style.color = "var(--o-color)";
+                state.scores.losses++;
+                playSound(150, 0.5, 'sawtooth');
             }
+            
+            saveScores(); updateScoreUI();
+            drawWinningLine(result.line);
         }
 
-        // Проверка состояния игры (возвращает победителя и линию)
+        function drawWinningLine(line) {
+            if (!line) return;
+            const coords = LINE_COORDS[line.join(',')];
+            if (!coords) return;
+
+            const svgLine = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+            svgLine.setAttribute('x1', coords[0]); svgLine.setAttribute('y1', coords[1]);
+            svgLine.setAttribute('x2', coords[2]); svgLine.setAttribute('y2', coords[3]);
+            ui.winLineSvg.appendChild(svgLine);
+        }
+
+        // Возвращает объект с победителем и линией для UI
         function checkResult(b) {
             for (const condition of WIN_CONDITIONS) {
                 const [a, b1, c] = condition;
-                if (b[a] && b[a] === b[b1] && b[a] === b[c]) {
-                    return { winner: b[a], line: condition };
-                }
+                if (b[a] && b[a] === b[b1] && b[a] === b[c]) return { winner: b[a], line: condition };
             }
             if (!b.includes('')) return { winner: 'Draw', line: null };
             return null;
         }
 
-        // --- Искусственный интеллект (Minimax с Alpha-Beta отсечением) ---
-        
+        // --- Логика ИИ ---
+        function aiTurn() {
+            let move = -1;
+            if (state.mode === 'easy') move = getRandomMove();
+            else if (state.mode === 'medium') move = getMediumMove();
+            else move = getBestMove();
+
+            if (move !== -1) handleMove(move);
+        }
+
+        function getRandomMove() {
+            const empty = state.board.map((val, i) => val === '' ? i : null).filter(v => v !== null);
+            return empty.length > 0 ? empty[Math.floor(Math.random() * empty.length)] : -1;
+        }
+
+        function getMediumMove() {
+            // 1. Ищем выигрышный ход
+            for (let i = 0; i < 9; i++) {
+                if (!state.board[i]) {
+                    state.board[i] = 'O';
+                    if (checkResult(state.board)?.winner === 'O') { state.board[i] = ''; return i; }
+                    state.board[i] = '';
+                }
+            }
+            // 2. Блокируем игрока
+            for (let i = 0; i < 9; i++) {
+                if (!state.board[i]) {
+                    state.board[i] = 'X';
+                    if (checkResult(state.board)?.winner === 'X') { state.board[i] = ''; return i; }
+                    state.board[i] = '';
+                }
+            }
+            return getRandomMove();
+        }
+
+        // Оптимизированный Minimax с Alpha-Beta отсечением
         function getBestMove() {
             let bestScore = -Infinity;
             let move = -1;
-            
             for (let i = 0; i < 9; i++) {
-                if (!board[i]) {
-                    board[i] = 'O';
-                    let score = minimax(board, 0, -Infinity, Infinity, false);
-                    board[i] = '';
+                if (!state.board[i]) {
+                    state.board[i] = 'O';
+                    // Используем быструю числовую проверку для Minimax
+                    let score = minimax(state.board, 0, -Infinity, Infinity, false);
+                    state.board[i] = '';
                     if (score > bestScore) {
                         bestScore = score;
                         move = i;
@@ -271,12 +382,22 @@
             return move;
         }
 
+        // Быстрая проверка для Minimax (без создания объектов)
+        function evaluateBoard(b) {
+            for (let i = 0; i < WIN_CONDITIONS.length; i++) {
+                const [x, y, z] = WIN_CONDITIONS[i];
+                if (b[x] && b[x] === b[y] && b[x] === b[z]) return b[x] === 'O' ? 10 : -10;
+            }
+            if (!b.includes('')) return 0; // Ничья
+            return null; // Игра продолжается
+        }
+
         function minimax(b, depth, alpha, beta, isMaximizing) {
-            const result = checkResult(b);
-            if (result) {
-                if (result.winner === 'O') return 10 - depth;
-                if (result.winner === 'X') return depth - 10;
-                return 0; // Ничья
+            const evalScore = evaluateBoard(b);
+            if (evalScore !== null) {
+                if (evalScore === 10) return 10 - depth;
+                if (evalScore === -10) return depth - 10;
+                return 0;
             }
 
             if (isMaximizing) {
@@ -288,7 +409,7 @@
                         b[i] = '';
                         maxEval = Math.max(maxEval, evalScore);
                         alpha = Math.max(alpha, evalScore);
-                        if (beta <= alpha) break; // Отсечение
+                        if (beta <= alpha) break;
                     }
                 }
                 return maxEval;
@@ -301,16 +422,16 @@
                         b[i] = '';
                         minEval = Math.min(minEval, evalScore);
                         beta = Math.min(beta, evalScore);
-                        if (beta <= alpha) break; // Отсечение
+                        if (beta <= alpha) break;
                     }
                 }
                 return minEval;
             }
         }
 
-        // Запуск при загрузке страницы
+        // --- Старт ---
+        loadScores();
         initializeGame();
     </script>
-
 </body>
 </html>
