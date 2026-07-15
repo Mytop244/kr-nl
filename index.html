@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Крестики-нолики против ПК</title>
+    <style>
+        :root {
+            --x-color: #00d9ff;
+            --o-color: #ff4d4d;
+            --cell-bg: #16213e;
+            --text-color: #e94560;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            color: #fff;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        .container {
+            text-align: center;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            padding: 30px 40px;
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            background: linear-gradient(to right, var(--x-color), var(--o-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .status {
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+            min-height: 30px;
+            font-weight: bold;
+            transition: color 0.3s ease;
+        }
+
+        .board {
+            display: grid;
+            grid-template-columns: repeat(3, 100px);
+            grid-template-rows: repeat(3, 100px);
+            gap: 10px;
+            margin: 0 auto;
+            cursor: pointer;
+        }
+
+        .cell {
+            background: var(--cell-bg);
+            border-radius: 15px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 3rem;
+            font-weight: bold;
+            transition: background 0.2s, transform 0.2s;
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.5);
+        }
+
+        .board .cell:not(.filled):hover {
+            background: #1f2a4d;
+            transform: scale(1.05);
+        }
+
+        .cell.x { color: var(--x-color); text-shadow: 0 0 15px var(--x-color); animation: popIn 0.3s ease-out; }
+        .cell.o { color: var(--o-color); text-shadow: 0 0 15px var(--o-color); animation: popIn 0.3s ease-out; }
+
+        .cell.winning {
+            background: rgba(255, 255, 255, 0.2);
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0); opacity: 0; }
+            80% { transform: scale(1.2); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 10px #fff; }
+            50% { box-shadow: 0 0 30px #fff; background: rgba(255, 255, 255, 0.3); }
+        }
+
+        .restart-btn {
+            margin-top: 25px;
+            padding: 12px 30px;
+            font-size: 1rem;
+            font-weight: bold;
+            color: #fff;
+            background: linear-gradient(45deg, var(--text-color), #ff6b6b);
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 5px 15px rgba(233, 69, 96, 0.4);
+            touch-action: manipulation;
+        }
+
+        .restart-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(233, 69, 96, 0.6);
+        }
+
+        @media (max-width: 400px) {
+            .board { grid-template-columns: repeat(3, 80px); grid-template-rows: repeat(3, 80px); }
+            .cell { font-size: 2.5rem; }
+            h1 { font-size: 2rem; }
+            .container { padding: 20px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Крестики-нолики</h1>
+        <div class="status" id="status">Ваш ход (X)</div>
+        
+        <div class="board" id="board">
+            <div class="cell" data-index="0"></div>
+            <div class="cell" data-index="1"></div>
+            <div class="cell" data-index="2"></div>
+            <div class="cell" data-index="3"></div>
+            <div class="cell" data-index="4"></div>
+            <div class="cell" data-index="5"></div>
+            <div class="cell" data-index="6"></div>
+            <div class="cell" data-index="7"></div>
+            <div class="cell" data-index="8"></div>
+        </div>
+
+        <button class="restart-btn" id="restartBtn">Начать заново</button>
+    </div>
+
+    <script>
+        const boardEl = document.getElementById('board');
+        const cells = document.querySelectorAll('.cell');
+        const statusEl = document.getElementById('status');
+        const restartBtn = document.getElementById('restartBtn');
+
+        const WIN_CONDITIONS = [
+            [0, 1, 2], [3, 4, 5], [6, 7, 8], // Горизонтали
+            [0, 3, 6], [1, 4, 7], [2, 5, 8], // Вертикали
+            [0, 4, 8], [2, 4, 6]             // Диагонали
+        ];
+
+        let board, currentPlayer, isGameActive;
+
+        // Делегирование событий: один слушатель на всё поле
+        boardEl.addEventListener('click', (e) => {
+            const cell = e.target.closest('.cell');
+            if (!cell || !isGameActive || currentPlayer !== 'X') return;
+
+            const index = +cell.dataset.index;
+            if (board[index]) return; // Клетка занята
+
+            makeMove(index);
+            if (isGameActive) {
+                currentPlayer = 'O';
+                statusEl.textContent = "Компьютер думает...";
+                statusEl.style.color = "var(--o-color)";
+                
+                // Ход ИИ с небольшой задержкой для естественности
+                setTimeout(() => {
+                    const bestMove = getBestMove();
+                    if (bestMove !== -1) makeMove(bestMove);
+                }, 500);
+            }
+        });
+
+        restartBtn.addEventListener('click', initializeGame);
+
+        function initializeGame() {
+            board = Array(9).fill('');
+            currentPlayer = 'X';
+            isGameActive = true;
+
+            cells.forEach(cell => {
+                cell.textContent = '';
+                cell.classList.remove('filled', 'x', 'o', 'winning');
+            });
+
+            statusEl.textContent = "Ваш ход (X)";
+            statusEl.style.color = "var(--x-color)";
+        }
+
+        // Универсальная функция хода (обновляет состояние и UI)
+        function makeMove(index) {
+            board[index] = currentPlayer;
+            const cell = cells[index];
+            cell.textContent = currentPlayer;
+            cell.classList.add(currentPlayer.toLowerCase(), 'filled');
+
+            const result = checkResult(board);
+            if (result) {
+                endGame(result);
+            } else {
+                currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+                if (currentPlayer === 'X') {
+                    statusEl.textContent = "Ваш ход (X)";
+                    statusEl.style.color = "var(--x-color)";
+                }
+            }
+        }
+
+        function endGame(result) {
+            isGameActive = false;
+            if (result.winner === 'Draw') {
+                statusEl.textContent = "Ничья! 🤝";
+            } else if (result.winner === 'X') {
+                statusEl.textContent = "Вы победили! 🎉";
+            } else {
+                statusEl.textContent = "Компьютер победил! 🤖";
+            }
+            statusEl.style.color = "#fff";
+            
+            // Подсветка выигрышной линии
+            if (result.line) {
+                result.line.forEach(i => cells[i].classList.add('winning'));
+            }
+        }
+
+        // Проверка состояния игры (возвращает победителя и линию)
+        function checkResult(b) {
+            for (const condition of WIN_CONDITIONS) {
+                const [a, b1, c] = condition;
+                if (b[a] && b[a] === b[b1] && b[a] === b[c]) {
+                    return { winner: b[a], line: condition };
+                }
+            }
+            if (!b.includes('')) return { winner: 'Draw', line: null };
+            return null;
+        }
+
+        // --- Искусственный интеллект (Minimax с Alpha-Beta отсечением) ---
+        
+        function getBestMove() {
+            let bestScore = -Infinity;
+            let move = -1;
+            
+            for (let i = 0; i < 9; i++) {
+                if (!board[i]) {
+                    board[i] = 'O';
+                    let score = minimax(board, 0, -Infinity, Infinity, false);
+                    board[i] = '';
+                    if (score > bestScore) {
+                        bestScore = score;
+                        move = i;
+                    }
+                }
+            }
+            return move;
+        }
+
+        function minimax(b, depth, alpha, beta, isMaximizing) {
+            const result = checkResult(b);
+            if (result) {
+                if (result.winner === 'O') return 10 - depth;
+                if (result.winner === 'X') return depth - 10;
+                return 0; // Ничья
+            }
+
+            if (isMaximizing) {
+                let maxEval = -Infinity;
+                for (let i = 0; i < 9; i++) {
+                    if (!b[i]) {
+                        b[i] = 'O';
+                        let evalScore = minimax(b, depth + 1, alpha, beta, false);
+                        b[i] = '';
+                        maxEval = Math.max(maxEval, evalScore);
+                        alpha = Math.max(alpha, evalScore);
+                        if (beta <= alpha) break; // Отсечение
+                    }
+                }
+                return maxEval;
+            } else {
+                let minEval = Infinity;
+                for (let i = 0; i < 9; i++) {
+                    if (!b[i]) {
+                        b[i] = 'X';
+                        let evalScore = minimax(b, depth + 1, alpha, beta, true);
+                        b[i] = '';
+                        minEval = Math.min(minEval, evalScore);
+                        beta = Math.min(beta, evalScore);
+                        if (beta <= alpha) break; // Отсечение
+                    }
+                }
+                return minEval;
+            }
+        }
+
+        // Запуск при загрузке страницы
+        initializeGame();
+    </script>
+
+</body>
+</html>
